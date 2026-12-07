@@ -32,7 +32,7 @@ jobs:
       - name: Push container image
         run: docker push ghcr.io/kushal-bhattad/billing-api:${{ github.sha }}
       - name: Trivy rescan pushed image
-        uses: aquasecurity/trivy-action@0.33.1
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: ghcr.io/kushal-bhattad/billing-api:${{ github.sha }}
           format: sarif
