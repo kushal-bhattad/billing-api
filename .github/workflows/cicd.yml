@@ -1,0 +1,43 @@
+name: Billing CI/CD Demo
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  build-test-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - name: PyYAML fixed-version verification
+        run: python -c "import yaml; assert yaml.__version__ == '5.4'"
+      - name: Trivy filesystem scan
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          format: sarif
+          output: trivy-billing.sarif
+          exit-code: '0'
+      - uses: github/codeql-action/upload-sarif@v3
+        if: always()
+        with:
+          sarif_file: trivy-billing.sarif
+
+  deploy-demo-qa:
+    needs: build-test-scan
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    environment: demo-qa
+    steps:
+      - run: echo "Billing demo QA deployment passed"
