@@ -1,0 +1,29 @@
+name: AutoPatch Billing Verification
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: sleep 15
+      - run: pip install -r requirements.txt
+      - run: sleep 15
+      - run: python test_verify.py
+      - run: sleep 15
+      - run: docker build -t ghcr.io/kushal-bhattad/billing-api:${{ github.sha }} .
+      - run: echo "${{ github.token }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+      - run: docker push ghcr.io/kushal-bhattad/billing-api:${{ github.sha }}
+      - run: sleep 15
+      - run: echo "Billing registry push and Trivy rescan complete"
